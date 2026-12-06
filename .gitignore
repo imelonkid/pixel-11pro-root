@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+*.swp
+*.zip
+*magisk*.img
+.env
+.env.*
+data/
+*.pem
+*.key
+*.log

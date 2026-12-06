@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel 11 Pro (grizzly) Root 全流程、配置清单与联发科 5G 架构手册</title>
+  <style>
+    :root {
+      --canvas: #F7F7F5;
+      --sidebar-bg: #F3F3F0;
+      --card: #FFFFFF;
+      --sub-card: #FAFAF8;
+      --border: #E6E6E2;
+      --border-soft: #EFEFEB;
+      --text: #18181B;
+      --text-2: #52525B;
+      --muted: #8B8B93;
+      --emerald: #10B981;
+      --emerald-soft: #ECFDF5;
+      --emerald-border: #A7F3D0;
+      --blue: #2563EB;
+      --blue-soft: #EFF6FF;
+      --blue-border: #BFDBFE;
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --amber-border: #FDE68A;
+      --red: #DC2626;
+      --red-soft: #FEF2F2;
+      --red-border: #FECACA;
+      --code-bg: #F6F6F3;
+      --radius-lg: 16px;
+      --radius-md: 11px;
+      --radius-sm: 7px;
+      --sidebar-w: 242px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--canvas);
+      color: var(--text);
+      line-height: 1.72;
+      font-size: 14.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* App Shell */
+    .shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Left Collapsible Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: var(--sidebar-w);
+      flex: 0 0 var(--sidebar-w);
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      transition: width 0.2s ease, flex-basis 0.2s ease, padding 0.2s ease;
+    }
+    .shell.collapsed .sidebar {
+      width: 54px;
+      flex-basis: 54px;
+      padding: 16px 9px;
+      overflow: hidden;
+    }
+    .shell.collapsed .sidebar .hide-when-collapsed { display: none; }
+
+    .sb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+    .sb-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+    .sb-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sb-count {
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .sb-toggle {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-2);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+    .sb-toggle:hover { border-color: #C7C7C0; color: var(--text); }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .toc-list li { margin: 3px 0; }
+    .toc-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      color: var(--text-2);
+      font-size: 13px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .toc-link:hover {
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--text);
+      text-decoration: none;
+    }
+    .toc-link.sub {
+      padding-left: 22px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .toc-link.active {
+      background: var(--card);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: transparent;
+      flex-shrink: 0;
+    }
+    .toc-link.active .dot { background: var(--emerald); }
+
+    .sb-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 18px 4px 14px;
+    }
+    .sb-group-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 0 8px 6px;
+    }
+    .sb-meta-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      color: var(--text-2);
+      margin: 2px 0;
+    }
+    .sb-meta-pill.current {
+      background: var(--card);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .pill-new {
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--emerald-soft);
+      color: #059669;
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    /* Main Workspace */
+    .stage {
+      flex: 1;
+      min-width: 0;
+      padding: 24px 32px 64px;
+    }
+    .doc-card {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+      padding: 32px 38px 44px;
+    }
+
+    /* Top Bar inside White Card */
+    .doc-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .doc-no-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .doc-no {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--sub-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-2);
+      font-weight: 500;
+    }
+    .status-pill .s-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--sub-card);
+      color: var(--text-2);
+      font-size: 12.5px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-pill:hover {
+      background: #EFEFEB;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    h1.doc-title {
+      margin: 0 0 10px;
+      font-size: 27px;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      color: #111111;
+    }
+    p.doc-subtitle {
+      margin: 0 0 22px;
+      font-size: 14.5px;
+      color: var(--text-2);
+    }
+
+    /* 4-column Metadata Strip */
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--sub-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .meta-cell {
+      padding: 12px 16px;
+      border-right: 1px solid var(--border);
+    }
+    .meta-cell:last-child { border-right: none; }
+    .meta-k {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .meta-v {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    /* Palette dots + Hashtag row */
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .swatch-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+    }
+    .hashtags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .hashtag {
+      font-size: 12px;
+      color: var(--text-2);
+      background: var(--sub-card);
+      border: 1px solid var(--border-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    /* Executive Summary Card */
+    .summary-box {
+      background: var(--sub-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+    .summary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .summary-head strong {
+      font-size: 13.5px;
+      color: var(--text);
+    }
+    .summary-toggle-txt {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .summary-body {
+      padding: 12px 18px 14px;
+      font-size: 13.8px;
+    }
+    .summary-box.folded .summary-body { display: none; }
+    .summary-box.folded .summary-head { border-bottom: none; }
+
+    /* Section Headings */
+    h2 {
+      margin: 34px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 18.5px;
+      color: #111111;
+      letter-spacing: -0.01em;
+    }
+    h3 {
+      margin: 22px 0 10px;
+      font-size: 15.5px;
+      color: #27272A;
+    }
+    p { margin: 8px 0 12px; color: var(--text-2); }
+    ul, ol { margin: 8px 0 14px; padding-left: 20px; color: var(--text-2); }
+    li { margin: 5px 0; }
+    li strong, p strong { color: var(--text); }
+
+    /* High-density 2-col Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 14px 0 18px;
+    }
+    .info-card {
+      background: var(--sub-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    .info-card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .info-card p, .info-card ul {
+      font-size: 13.2px;
+      margin: 4px 0 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin: 12px 0 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.4px;
+      background: var(--card);
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    th {
+      background: var(--sub-card);
+      color: var(--text-2);
+      font-weight: 600;
+      white-space: nowrap;
+      font-size: 12.5px;
+    }
+
+    /* Status Badges */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill-on { background: var(--emerald-soft); color: #047857; border: 1px solid var(--emerald-border); }
+    .pill-off { background: #F4F4F5; color: #52525B; border: 1px solid #E4E4E7; }
+    .pill-warn { background: var(--amber-soft); color: #B45309; border: 1px solid var(--amber-border); }
+    .pill-red { background: var(--red-soft); color: #B91C1C; border: 1px solid var(--red-border); }
+    .pill-blue { background: var(--blue-soft); color: #1D4ED8; border: 1px solid var(--blue-border); }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      margin: 14px 0;
+      border: 1px solid;
+      border-left-width: 4px;
+      font-size: 13.5px;
+    }
+    .callout .c-title {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    .callout-emerald { background: var(--emerald-soft); border-color: var(--emerald-border); border-left-color: var(--emerald); }
+    .callout-amber { background: var(--amber-soft); border-color: var(--amber-border); border-left-color: var(--amber); }
+    .callout-red { background: var(--red-soft); border-color: var(--red-border); border-left-color: var(--red); }
+    .callout-blue { background: var(--blue-soft); border-color: var(--blue-border); border-left-color: var(--blue); }
+
+    /* Code Blocks */
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.6px;
+      background: var(--code-bg);
+      border: 1px solid var(--border-soft);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #18181B;
+    }
+    pre {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      overflow-x: auto;
+      margin: 10px 0 16px;
+    }
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 12.6px;
+      line-height: 1.62;
+      color: #27272A;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--card);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: #A1A1AA; color: var(--text); }
+
+    /* SVG Diagram Containers + Electronic Pulse Animation */
+    .diagram-card {
+      background: var(--sub-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin: 16px 0 20px;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    svg.arch-svg {
+      width: 100%;
+      height: auto;
+      min-width: 720px;
+      display: block;
+    }
+    .wire-flow {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.6s linear infinite;
+    }
+    .wire-flow-slow {
+      stroke-dasharray: 5 7;
+      animation: dashFlow 2.4s linear infinite;
+    }
+    .wire-blocked {
+      stroke-dasharray: 4 4;
+    }
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Pitfall Timeline */
+    .pitfall {
+      background: var(--sub-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 17px;
+      margin: 12px 0;
+    }
+    .pitfall-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .pitfall-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--text);
+    }
+
+    footer.doc-foot {
+      margin-top: 34px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    @media (max-width: 960px) {
+      .shell { flex-direction: column; }
+      .sidebar { position: static; width: 100% !important; height: auto; flex-basis: auto !important; border-right: none; border-bottom: 1px solid var(--border); }
+      .stage { padding: 14px; }
+      .doc-card { padding: 22px 18px; }
+      .meta-strip { grid-template-columns: repeat(2, 1fr); }
+      .meta-cell { border-bottom: 1px solid var(--border); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="appShell">
+    <!-- Left Collapsible TOC -->
+    <aside class="sidebar">
+      <div class="sb-head">
+        <span class="sb-title hide-when-collapsed">本文目录大纲</span>
+        <div class="sb-right">
+          <span class="sb-count hide-when-collapsed">7</span>
+          <button class="sb-toggle" id="toggleSidebar" title="收起/展开目录 (⌘\)">◧</button>
+        </div>
+      </div>
+
+      <ul class="toc-list hide-when-collapsed" id="tocList">
+        <li><a class="toc-link active" href="#sec-overview"><span>一、设备档案与镜像备份</span><span class="dot"></span></a></li>
+        <li><a class="toc-link" href="#sec-arch"><span>二、Magisk 与系统交互架构</span><span class="dot"></span></a></li>
+        <li><a class="toc-link sub" href="#svg-magisk"><span>1. Magisk 启动与模块链路图</span><span class="dot"></span></a></li>
+        <li><a class="toc-link sub" href="#svg-5g"><span>2. 5G/CarrierConfig 通道对比图</span><span class="dot"></span></a></li>
+        <li><a class="toc-link" href="#sec-config"><span>三、Magisk 配置与模块 App 清单</span><span class="dot"></span></a></li>
+        <li><a class="toc-link sub" href="#cfg-magisk"><span>1. Magisk v31.1 核心开关</span><span class="dot"></span></a></li>
+        <li><a class="toc-link sub" href="#cfg-modules"><span>2. 已安装 Magisk 模块</span><span class="dot"></span></a></li>
+        <li><a class="toc-link sub" href="#cfg-apps"><span>3. 配套软件与系统偏好</span><span class="dot"></span></a></li>
+        <li><a class="toc-link" href="#sec-root"><span>四、Root 越狱全流程命令</span><span class="dot"></span></a></li>
+        <li><a class="toc-link" href="#sec-pitfalls"><span>五、深度踩坑与排障实录</span><span class="dot"></span></a></li>
+        <li><a class="toc-link" href="#sec-mtk"><span>六、自研开源项目 pixel-mtk-5g</span><span class="dot"></span></a></li>
+        <li><a class="toc-link" href="#sec-ota"><span>七、OTA、跨大版本与救砖</span><span class="dot"></span></a></li>
+      </ul>
+
+      <div class="sb-divider hide-when-collapsed"></div>
+      <div class="sb-group-label hide-when-collapsed">项目与版本归档</div>
+      <div class="sb-meta-pill current hide-when-collapsed">
+        <span>● Android 17 · CD1A.261005.003</span>
+        <span class="dot" style="background: var(--emerald);"></span>
+      </div>
+      <a class="sb-meta-pill hide-when-collapsed" href="https://github.com/imelonkid/pixel-mtk-5g" target="_blank">
+        <span>→ GitHub · pixel-mtk-5g</span>
+        <span class="pill-new">v1.0.0</span>
+      </a>
+    </aside>
+
+    <!-- Right Floating Document Card -->
+    <main class="stage">
+      <article class="doc-card">
+        <div class="doc-topbar">
+          <div class="doc-no-wrap">
+            <span class="doc-no">NO. 01</span>
+            <span class="status-pill"><span class="s-dot"></span>长期维护档案</span>
+          </div>
+          <div class="top-actions">
+            <a class="btn-pill" href="https://github.com/imelonkid/pixel-mtk-5g/releases/tag/v1.0.0" target="_blank">📦 v1.0.0 Release</a>
+            <a class="btn-pill" href="https://github.com/imelonkid/pixel-11pro-root/tree/main/backups/CD1A.261005.003" target="_blank">💾 原厂 init_boot 备份</a>
+          </div>
+        </div>
+
+        <h1 class="doc-title">Google Pixel 11 Pro (grizzly) Root 越狱、配置清单与联发科 5G 架构手册</h1>
+        <p class="doc-subtitle">以高密度单文件形式归档 Pixel 11 Pro（Tensor G6 + MediaTek M90/T900 基带）在 Android 17 下的无损 Root、Magisk 配置、模块与配套 App 清单、CarrierConfig 交互原理及双网排坑全过程。</p>
+
+        <!-- 4-Column Metadata Strip -->
+        <div class="meta-strip">
+          <div class="meta-cell">
+            <div class="meta-k">UPDATED</div>
+            <div class="meta-v">2026-12-06</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-k">DEVICE / CODENAME</div>
+            <div class="meta-v">Pixel 11 Pro · <code>grizzly</code></div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-k">BUILD / OS</div>
+            <div class="meta-v"><code>CD1A.261005.003</code> · A17</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-k">MODEM / ROOT</div>
+            <div class="meta-v">MediaTek · Magisk 31.1</div>
+          </div>
+        </div>
+
+        <!-- Swatches & Hashtags -->
+        <div class="tag-row">
+          <div class="swatch-dots" title="暖米白知识库色板">
+            <span class="swatch" style="background:#F7F7F5;"></span>
+            <span class="swatch" style="background:#FFFFFF;"></span>
+            <span class="swatch" style="background:#18181B;"></span>
+            <span class="swatch" style="background:#10B981;"></span>
+            <span class="swatch" style="background:#2563EB;"></span>
+          </div>
+          <div class="hashtags">
+            <span class="hashtag">#Pixel11Pro</span>
+            <span class="hashtag">#MediaTek基带</span>
+            <span class="hashtag">#Magisk31</span>
+            <span class="hashtag">#pixel-mtk-5g</span>
+            <span class="hashtag">#防变砖归档</span>
+          </div>
+        </div>
+
+        <!-- Collapsible Executive Summary -->
+        <div class="summary-box" id="summaryBox">
+          <div class="summary-head" id="summaryToggle">
+            <strong>✦ 核心要点提炼 (Executive Summary)</strong>
+            <span class="summary-toggle-txt" id="summaryHint">折叠 / 展开 ▾</span>
+          </div>
+          <div class="summary-body">
+            <ul>
+              <li><strong>硬件关键变化</strong>：Pixel 11 Pro 放弃前代三星 Exynos 基带，改用 <strong>联发科 MediaTek（<code>RfxMainThread</code> / <code>mipc_lib</code>）</strong>，传统模块的旧 <code>system.prop</code> 属性与 <code>us,us</code> 伪装会干扰 5G 短信。</li>
+              <li><strong>自研纯净模块实测全通</strong>：开源项目 <a href="https://github.com/imelonkid/pixel-mtk-5g" target="_blank">imelonkid/pixel-mtk-5g</a>（<code>v1.0.0</code>）零 <code>system.prop</code>、仅注入 5 行标准 AOSP <code>CarrierConfig</code> 键，并同步重载 <code>com.android.phone</code> + <code>com.android.imsstack</code>，<strong>中国移动与中国联通 5G SA + VoLTE 通话 + 5G 双向短信全部实测通过</strong>。</li>
+              <li><strong>原厂救砖底牌已归档</strong>：未修改的原版 <code>init_boot.img</code>（<code>8.0M</code>，SHA-256 <code>1dcb0bc0...</code>）已独立归档至 <code>imelonkid/pixel-11pro-root</code> 仓库 <code>backups/CD1A.261005.003/</code>。</li>
+              <li><strong>长期维护铁律</strong>：Root 状态严禁回锁 Bootloader；月度 OTA 走 Magisk 四步无损保 Root；明年跨大版本升 Android 18 前务必先关闭 <code>Zygisk Next</code> / <code>Shamiko</code> 并更新 Magisk。</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 一、设备档案与镜像备份 -->
+        <h2 id="sec-overview">一、设备档案与原厂镜像备份</h2>
+        <div class="grid-2">
+          <div class="info-card">
+            <div class="info-card-title"><span>硬件与系统指纹</span><span class="pill pill-on">已核对</span></div>
+            <ul>
+              <li><strong>机型 / 代号</strong>：Google Pixel 11 Pro / <code>grizzly</code></li>
+              <li><strong>Build 号</strong>：<code>CD1A.261005.003</code>（2026-10 国际版）</li>
+              <li><strong>基带平台</strong>：MediaTek M90/T900（<code>RfxMainThread</code> / <code>mipc_lib</code>）</li>
+              <li><strong>eSIM 状态</strong>：独立 eUICC 芯片，解锁 Bootloader 后完好保留</li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <div class="info-card-title"><span>原厂 <code>init_boot.img</code> 双备份</span><span class="pill pill-blue">8.0 MiB</span></div>
+            <ul>
+              <li><strong>本地归档</strong>：<code>~/Workspace/pixel/pixel-11pro-root/backups/CD1A.261005.003/</code></li>
+              <li><strong>GitHub 仓库</strong>：<code>imelonkid/pixel-11pro-root/backups/CD1A.261005.003/init_boot.img</code></li>
+              <li><strong>原厂来源</strong>：<code>grizzly-cd1a.261005.003-factory-7c6dad8a.zip</code>（15.36 GB）</li>
+              <li><strong>SHA-256</strong>：<code>1dcb0bc0b4c9940e4505b2529d735cf6eb3d82f03ec3a0ca6ee572005f7fdc87</code></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 二、交互架构图 -->
+        <h2 id="sec-arch">二、Magisk 与 Android 系统交互架构（含电子脉冲连线）</h2>
+
+        <h3 id="svg-magisk">1. Magisk 启动挂载与模块运行时交互图</h3>
+        <div class="diagram-card">
+          <svg class="arch-svg" viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="glowGreen" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="glowBlue" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <marker id="arrowGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#94A3B8" />
+              </marker>
+            </defs>
+
+            <!-- Background subtle grid -->
+            <rect x="0" y="0" width="880" height="340" rx="10" fill="#FFFFFF" stroke="#E6E6E2" />
+
+            <!-- Nodes -->
+            <!-- Bootloader -->
+            <rect x="22" y="130" width="136" height="72" rx="10" fill="#FAFAF8" stroke="#D4D4CE" stroke-width="1.4" />
+            <text x="90" y="158" text-anchor="middle" font-size="13" font-weight="700" fill="#18181B">Bootloader</text>
+            <text x="90" y="177" text-anchor="middle" font-size="11" fill="#D97706">State: unlocked</text>
+            <text x="90" y="192" text-anchor="middle" font-size="10.5" fill="#71717A">加载启动分区</text>
+
+            <!-- init_boot -->
+            <rect x="206" y="124" width="166" height="84" rx="10" fill="#ECFDF5" stroke="#10B981" stroke-width="1.6" />
+            <text x="289" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#065F46">init_boot.img</text>
+            <text x="289" y="169" text-anchor="middle" font-size="11" fill="#047857">Magisk v31.1 修补</text>
+            <text x="289" y="186" text-anchor="middle" font-size="10.5" fill="#52525B">拉起 magiskd + /system_ext/bin/su</text>
+            <text x="289" y="200" text-anchor="middle" font-size="10" fill="#71717A">(不修改 /system 与 /vendor)</text>
+
+            <!-- Branch 1: Zygisk Next + Shamiko -->
+            <rect x="438" y="24" width="192" height="78" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.4" />
+            <text x="534" y="48" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1E40AF">Zygisk Next + Shamiko</text>
+            <text x="534" y="66" text-anchor="middle" font-size="10.8" fill="#1D4ED8">v1.5.3 + v1.2.5 (黑名单模式)</text>
+            <text x="534" y="84" text-anchor="middle" font-size="10.5" fill="#52525B">挂钩 Zygote · 深度隐藏 Root</text>
+
+            <!-- Branch 2: bindhosts -->
+            <rect x="438" y="130" width="192" height="74" rx="10" fill="#FAFAF8" stroke="#A1A1AA" stroke-width="1.4" />
+            <text x="534" y="155" text-anchor="middle" font-size="12.5" font-weight="700" fill="#18181B">bindhosts 模块</text>
+            <text x="534" y="173" text-anchor="middle" font-size="10.8" fill="#52525B">Systemless 挂载 /etc/hosts</text>
+            <text x="534" y="190" text-anchor="middle" font-size="10.5" fill="#71717A">点击 Action 一键更新广告规则</text>
+
+            <!-- Branch 3: Pixel MTK 5G -->
+            <rect x="438" y="232" width="192" height="82" rx="10" fill="#ECFDF5" stroke="#10B981" stroke-width="1.6" />
+            <text x="534" y="256" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065F46">Pixel MTK 5G (v1.0.0)</text>
+            <text x="534" y="274" text-anchor="middle" font-size="10.8" fill="#047857">service.sh 开机 15s 幂等运行</text>
+            <text x="534" y="291" text-anchor="middle" font-size="10.5" fill="#52525B">仅注入 5 行标准 CarrierConfig</text>
+            <text x="534" y="305" text-anchor="middle" font-size="10" fill="#71717A">新卡才重载 phone + imsstack</text>
+
+            <!-- Targets on Right -->
+            <rect x="688" y="28" width="168" height="70" rx="10" fill="#FFFFFF" stroke="#D4D4CE" stroke-width="1.3" />
+            <text x="772" y="53" text-anchor="middle" font-size="12" font-weight="700" fill="#18181B">银行 / 支付 / 游戏 App</text>
+            <text x="772" y="72" text-anchor="middle" font-size="10.5" fill="#059669">排除列表生效 · 无感过检</text>
+            <text x="772" y="87" text-anchor="middle" font-size="10" fill="#71717A">看不到 su 与挂载痕迹</text>
+
+            <rect x="688" y="132" width="168" height="70" rx="10" fill="#FFFFFF" stroke="#D4D4CE" stroke-width="1.3" />
+            <text x="772" y="157" text-anchor="middle" font-size="12" font-weight="700" fill="#18181B">全局 DNS / 广告拦截</text>
+            <text x="772" y="176" text-anchor="middle" font-size="10.5" fill="#52525B">不占 Clash VPN 槽位</text>
+            <text x="772" y="191" text-anchor="middle" font-size="10" fill="#71717A">零后台 App 常驻耗电</text>
+
+            <rect x="688" y="236" width="168" height="74" rx="10" fill="#FFFFFF" stroke="#10B981" stroke-width="1.4" />
+            <text x="772" y="260" text-anchor="middle" font-size="12" font-weight="700" fill="#065F46">Android 电话栈 + 基带</text>
+            <text x="772" y="278" text-anchor="middle" font-size="10.5" fill="#047857">5G SA+NSA · VoLTE · 短信</text>
+            <text x="772" y="295" text-anchor="middle" font-size="10" fill="#71717A">MediaTek M90/T900</text>
+
+            <!-- Animated Wires + Electronic Pulses -->
+            <path id="w-bl-init" d="M 158 166 L 204 166" fill="none" stroke="#10B981" stroke-width="2" class="wire-flow" marker-end="url(#arrowGray)" />
+            <circle r="3.6" fill="#10B981" filter="url(#glowGreen)">
+              <animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#w-bl-init" /></animateMotion>
+            </circle>
+
+            <path id="w-init-zn" d="M 372 150 C 405 150, 405 63, 436 63" fill="none" stroke="#3B82F6" stroke-width="2" class="wire-flow" marker-end="url(#arrowGray)" />
+            <circle r="3.6" fill="#2563EB" filter="url(#glowBlue)">
+              <animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#w-init-zn" /></animateMotion>
+            </circle>
+
+            <path id="w-init-bh" d="M 372 167 L 436 167" fill="none" stroke="#71717A" stroke-width="2" class="wire-flow-slow" marker-end="url(#arrowGray)" />
+            <circle r="3.3" fill="#52525B">
+              <animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#w-init-bh" /></animateMotion>
+            </circle>
+
+            <path id="w-init-5g" d="M 372 184 C 405 184, 405 273, 436 273" fill="none" stroke="#10B981" stroke-width="2.2" class="wire-flow" marker-end="url(#arrowGray)" />
+            <circle r="3.8" fill="#10B981" filter="url(#glowGreen)">
+              <animateMotion dur="1.9s" repeatCount="indefinite"><mpath href="#w-init-5g" /></animateMotion>
+            </circle>
+
+            <path id="w-zn-app" d="M 630 63 L 686 63" fill="none" stroke="#3B82F6" stroke-width="2" class="wire-flow" marker-end="url(#arrowGray)" />
+            <circle r="3.5" fill="#2563EB" filter="url(#glowBlue)">
+              <animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#w-zn-app" /></animateMotion>
+            </circle>
+
+            <path id="w-bh-dns" d="M 630 167 L 686 167" fill="none" stroke="#71717A" stroke-width="2" class="wire-flow-slow" marker-end="url(#arrowGray)" />
+            <circle r="3.2" fill="#52525B">
+              <animateMotion dur="1.9s" repeatCount="indefinite"><mpath href="#w-bh-dns" /></animateMotion>
+            </circle>
+
+            <path id="w-5g-mdm" d="M 630 273 L 686 273" fill="none" stroke="#10B981" stroke-width="2.2" class="wire-flow" marker-end="url(#arrowGray)" />
+            <circle r="3.8" fill="#10B981" filter="url(#glowGreen)">
+              <animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#w-5g-mdm" /></animateMotion>
+            </circle>
+          </svg>
+          <div class="diagram-caption">
+            <span>图 1：Pixel 11 Pro 上 Magisk v31.1 通过修补 <code>init_boot.img</code> 实现无系统分区改动的三大能力链路（连线光点表示运行时数据/控制流）。</span>
+            <span>纯矢量 SVG · 零外部依赖</span>
+          </div>
+        </div>
+
+        <h3 id="svg-5g">2. 5G 模块配置通道对比 &amp; Android 消费链路图（为什么必须纯净单通道）</h3>
+        <div class="diagram-card">
+          <svg class="arch-svg" viewBox="0 0 880 390" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="glowEmerald2" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <marker id="arrE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981" />
+              </marker>
+              <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" />
+              </marker>
+            </defs>
+
+            <rect x="0" y="0" width="880" height="390" rx="10" fill="#FFFFFF" stroke="#E6E6E2" />
+
+            <!-- Top Zone: Legacy Pixel_Enable_5G Problematic Channels -->
+            <rect x="18" y="16" width="844" height="120" rx="10" fill="#FEF2F2" stroke="#FECACA" stroke-dasharray="5 4" />
+            <text x="32" y="38" font-size="12" font-weight="700" fill="#B91C1C">旧版传统模块（Pixel_Enable_5G）额外注入的 2 条副作用通道 —— 在 Pixel 11 联发科基带上已实测剔除</text>
+
+            <rect x="34" y="52" width="218" height="68" rx="8" fill="#FFFFFF" stroke="#FCA5A5" />
+            <text x="143" y="75" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">通道 A · system.prop</text>
+            <text x="143" y="93" text-anchor="middle" font-size="10.5" fill="#7F1D1D">~35 个旧高通/三星 persist.* 属性</text>
+            <text x="143" y="109" text-anchor="middle" font-size="10" fill="#B91C1C">持久化残留 /data/property/</text>
+
+            <rect x="286" y="52" width="218" height="68" rx="8" fill="#FFFFFF" stroke="#FCA5A5" />
+            <text x="395" y="75" text-anchor="middle" font-size="12" font-weight="700" fill="#991B1B">通道 B · 地区伪装 &amp; 强开项</text>
+            <text x="395" y="93" text-anchor="middle" font-size="10.5" fill="#7F1D1D">gsm.sim.operator.iso-country=us,us</text>
+            <text x="395" y="109" text-anchor="middle" font-size="10" fill="#B91C1C">强开 VoWiFi / VoNR · 每次开机杀进程</text>
+
+            <rect x="576" y="52" width="268" height="68" rx="8" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.3" />
+            <text x="710" y="75" text-anchor="middle" font-size="12" font-weight="700" fill="#B91C1C">联发科基带实测副作用</text>
+            <text x="710" y="94" text-anchor="middle" font-size="10.5" fill="#52525B">✕ 5G 下短信发送失败 / 路由错乱</text>
+            <text x="710" y="110" text-anchor="middle" font-size="10.5" fill="#52525B">✕ 每次开机 15 秒后信号闪断重连</text>
+
+            <path d="M 252 86 L 284 86" fill="none" stroke="#DC2626" stroke-width="1.6" class="wire-blocked" />
+            <path d="M 504 86 L 574 86" fill="none" stroke="#DC2626" stroke-width="1.6" class="wire-blocked" marker-end="url(#arrR)" />
+            <text x="539" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#DC2626">✕</text>
+
+            <!-- Bottom Zone: Pure pixel-mtk-5g Single Channel -->
+            <rect x="18" y="152" width="844" height="222" rx="10" fill="#ECFDF5" stroke="#A7F3D0" />
+            <text x="32" y="175" font-size="12" font-weight="700" fill="#065F46">自研纯净模块（pixel-mtk-5g v1.0.0）唯一通道：标准 AOSP CarrierConfig XML + 双进程同步重载</text>
+
+            <!-- Step 1: service.sh -->
+            <rect x="34" y="196" width="166" height="156" rx="9" fill="#FFFFFF" stroke="#10B981" stroke-width="1.5" />
+            <text x="117" y="219" text-anchor="middle" font-size="12" font-weight="700" fill="#065F46">service.sh (V2)</text>
+            <text x="117" y="240" text-anchor="middle" font-size="10.5" fill="#27272A">1. 扫描各 SIM XML</text>
+            <text x="117" y="258" text-anchor="middle" font-size="10.5" fill="#27272A">2. 已有 V2 标记则跳过</text>
+            <text x="117" y="276" text-anchor="middle" font-size="10.5" fill="#047857">（幂等 · 不重复断网）</text>
+            <text x="117" y="298" text-anchor="middle" font-size="10.5" fill="#27272A">3. 新卡原子写入 5 键</text>
+            <text x="117" y="316" text-anchor="middle" font-size="10.5" fill="#27272A">4. chown/restorecon</text>
+            <text x="117" y="336" text-anchor="middle" font-size="10" fill="#71717A">仅 5.1 KB 纯 Shell</text>
+
+            <!-- Step 2: carrierconfig XML -->
+            <rect x="248" y="196" width="204" height="156" rx="9" fill="#FFFFFF" stroke="#10B981" stroke-width="1.5" />
+            <text x="350" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="#18181B">carrierconfig-*.xml</text>
+            <text x="350" y="235" text-anchor="middle" font-size="9.6" fill="#71717A">/data/user_de/0/com.android.phone/files/</text>
+            <line x1="262" y1="245" x2="438" y2="245" stroke="#EFEFEB" />
+            <text x="262" y="263" font-size="10.2" fill="#047857">• carrier_nr_availabilities = [1, 2]</text>
+            <text x="262" y="281" font-size="10.2" fill="#047857">• carrier_volte_available = true</text>
+            <text x="262" y="299" font-size="10.2" fill="#047857">• editable_enhanced_4g_lte = true</text>
+            <text x="262" y="317" font-size="10.2" fill="#047857">• hide_enhanced_4g_lte = false</text>
+            <text x="262" y="335" font-size="10.2" fill="#047857">• carrier_supports_ss_over_ut = true</text>
+
+            <!-- Step 3: Dual Process Reload -->
+            <rect x="500" y="196" width="164" height="72" rx="9" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.4" />
+            <text x="582" y="220" text-anchor="middle" font-size="11.8" font-weight="700" fill="#1E40AF">com.android.phone</text>
+            <text x="582" y="238" text-anchor="middle" font-size="10.3" fill="#52525B">CarrierConfigLoader 读盘</text>
+            <text x="582" y="254" text-anchor="middle" font-size="10" fill="#2563EB">UI 开关 + RIL 放行 5G</text>
+
+            <rect x="500" y="280" width="164" height="72" rx="9" fill="#FFFFFF" stroke="#10B981" stroke-width="1.5" />
+            <text x="582" y="303" text-anchor="middle" font-size="11.8" font-weight="700" fill="#065F46">com.android.imsstack</text>
+            <text x="582" y="321" text-anchor="middle" font-size="10.3" fill="#047857">同步重载初始化 mSmsTL</text>
+            <text x="582" y="337" text-anchor="middle" font-size="10" fill="#52525B">修复首次开机 0ms 拒短信</text>
+
+            <!-- Step 4: MediaTek Modem -->
+            <rect x="712" y="216" width="134" height="116" rx="9" fill="#18181B" stroke="#18181B" />
+            <text x="779" y="244" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">MediaTek 基带</text>
+            <text x="779" y="263" text-anchor="middle" font-size="10.5" fill="#A1A1AA">M90 / T900</text>
+            <text x="779" y="286" text-anchor="middle" font-size="10.5" fill="#4ADE80">✓ 5G SA + NSA</text>
+            <text x="779" y="303" text-anchor="middle" font-size="10.5" fill="#4ADE80">✓ VoLTE 呼入/呼出</text>
+            <text x="779" y="320" text-anchor="middle" font-size="10.5" fill="#4ADE80">✓ 5G 双向短信 / UT</text>
+
+            <!-- Electronic Pulse Paths -->
+            <path id="p-s1-s2" d="M 200 274 L 246 274" fill="none" stroke="#10B981" stroke-width="2.2" class="wire-flow" marker-end="url(#arrE)" />
+            <circle r="3.8" fill="#10B981" filter="url(#glowEmerald2)">
+              <animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#p-s1-s2" /></animateMotion>
+            </circle>
+
+            <path id="p-s2-ph" d="M 452 256 C 476 256, 476 232, 498 232" fill="none" stroke="#2563EB" stroke-width="2" class="wire-flow" marker-end="url(#arrE)" />
+            <circle r="3.5" fill="#2563EB">
+              <animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#p-s2-ph" /></animateMotion>
+            </circle>
+
+            <path id="p-s2-ims" d="M 452 292 C 476 292, 476 316, 498 316" fill="none" stroke="#10B981" stroke-width="2.2" class="wire-flow" marker-end="url(#arrE)" />
+            <circle r="3.8" fill="#10B981" filter="url(#glowEmerald2)">
+              <animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#p-s2-ims" /></animateMotion>
+            </circle>
+
+            <path id="p-ph-mdm" d="M 664 232 C 688 232, 688 258, 710 258" fill="none" stroke="#2563EB" stroke-width="2" class="wire-flow" marker-end="url(#arrE)" />
+            <circle r="3.5" fill="#2563EB">
+              <animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#p-ph-mdm" /></animateMotion>
+            </circle>
+
+            <path id="p-ims-mdm" d="M 664 316 C 688 316, 688 292, 710 292" fill="none" stroke="#10B981" stroke-width="2.2" class="wire-flow" marker-end="url(#arrE)" />
+            <circle r="3.8" fill="#10B981" filter="url(#glowEmerald2)">
+              <animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#p-ims-mdm" /></animateMotion>
+            </circle>
+          </svg>
+          <div class="diagram-caption">
+            <span>图 2：<code>Pixel_Enable_5G</code> 三通道与自研 <code>pixel-mtk-5g</code> 纯净单通道的本质区别，以及双进程同步重载解决 <code>mSmsTL is null</code> 的消费闭环。</span>
+            <span>实测验证：移动 + 联通全通</span>
+          </div>
+        </div>
+
+        <!-- 三、Magisk 配置、模块与 App 清单 -->
+        <h2 id="sec-config">三、Magisk 配置、模块与配套 App 完整清单</h2>
+
+        <h3 id="cfg-magisk">1. Magisk v31.1 设置项核对表（重装直接照抄）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Magisk 设置项</th>
+                <th>推荐状态</th>
+                <th>原因与避坑说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>内置 Zygisk</strong></td>
+                <td><span class="pill pill-off">关闭</span></td>
+                <td>由独立模块 <code>Zygisk Next 1.5.3</code> 接管，隐蔽性更强，切勿同时开启造成冲突</td>
+              </tr>
+              <tr>
+                <td><strong>遵守排除列表（Enforce DenyList）</strong></td>
+                <td><span class="pill pill-off">关闭</span></td>
+                <td>必须保持关闭，交由 <code>Shamiko</code> 黑名单模式接管隐藏（比原生强得多）</td>
+              </tr>
+              <tr>
+                <td><strong>配置排除列表（Configure DenyList）</strong></td>
+                <td><span class="pill pill-on">按需勾选</span></td>
+                <td>勾选银行 App、支付宝、云闪付、敏感游戏；<strong>严禁勾选需要 Root 的 App</strong></td>
+              </tr>
+              <tr>
+                <td><strong>限制超级用户权能</strong></td>
+                <td><span class="pill pill-red">严禁开启</span></td>
+                <td>Magisk 31 新增项，开启会破坏绝大多数 Root 应用正常提权</td>
+              </tr>
+              <tr>
+                <td><strong>系统无感 hosts / 超级用户访问权限</strong></td>
+                <td><span class="pill pill-off">已移除</span></td>
+                <td>Magisk 30/31 已移除这两个旧开关；hosts 改由 <code>bindhosts</code> 模块接管，应用与 ADB 提权默认开启</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="cfg-modules">2. 已安装 Magisk 模块维护表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模块名称</th>
+                <th>版本 / 仓库</th>
+                <th>状态</th>
+                <th>核心功能与验收标志</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pixel MTK 5G</strong></td>
+                <td><code>v1.0.0</code> · <a href="https://github.com/imelonkid/pixel-mtk-5g" target="_blank">imelonkid/pixel-mtk-5g</a></td>
+                <td><span class="pill pill-on">已启用</span></td>
+                <td>自研纯净 5G SA+NSA + VoLTE + UT 解锁；作者 <code>melonkid</code>；日志 <code>/data/adb/modules/pixel_mtk_5g/log.txt</code></td>
+              </tr>
+              <tr>
+                <td><strong>Zygisk Next</strong></td>
+                <td><code>v1.5.3-880</code> · <a href="https://github.com/Dr-TSNG/ZygiskNext/releases" target="_blank">Dr-TSNG/ZygiskNext</a></td>
+                <td><span class="pill pill-on">已启用</span></td>
+                <td>独立 Zygisk 底座；验收标志：<code>[✅zygote, Root: ✅Magisk (31100)]</code>。<br /><em>注：下方自动生成的 <code>ZN Magisk Compat</code> 保持禁用/划掉，<strong>切勿点还原</strong>。</em></td>
+              </tr>
+              <tr>
+                <td><strong>Shamiko</strong></td>
+                <td><code>v1.2.5-414</code> · <a href="https://github.com/LSPosed/LSPosed.github.io/releases" target="_blank">LSPosed</a></td>
+                <td><span class="pill pill-on">已启用</span></td>
+                <td>深度 Root 隐藏；配合关闭「遵守排除列表」工作于 <code>blacklist mode</code></td>
+              </tr>
+              <tr>
+                <td><strong>bindhosts</strong></td>
+                <td><a href="https://github.com/bindhosts/bindhosts/releases" target="_blank">bindhosts/bindhosts</a></td>
+                <td><span class="pill pill-on">已启用</span></td>
+                <td>Systemless hosts 挂载 + 自带全局去广告；在 Magisk 模块页点 <strong>「操作（Action）」</strong> 即可一键更新生效</td>
+              </tr>
+              <tr>
+                <td><s>Pixel_Enable_5G</s></td>
+                <td><code>v1.0.0</code> · nmk0718</td>
+                <td><span class="pill pill-off">已卸载替代</span></td>
+                <td>原参考模块，已由自研纯净版 <code>Pixel MTK 5G</code> 彻底替代</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="cfg-apps">3. 配套 App 与系统偏好维护表</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>应用 / 设置</th>
+                <th>版本 / 来源</th>
+                <th>用途与关键配置</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Clash Meta</strong></td>
+                <td><code>cmfa-2.11.37-meta-arm64-v8a</code></td>
+                <td>代理客户端；需开启绕过局域网以免阻断 LocalSend</td>
+              </tr>
+              <tr>
+                <td><strong>Shelter</strong></td>
+                <td><a href="https://f-droid.org/en/packages/net.typeblog.shelter/" target="_blank">F-Droid · PeterCxy</a></td>
+                <td>Android 原生 Work Profile 微信双开（不改包、不封号、实时推送）；设置内开启 <strong>File Shuttle</strong> 跨空间传文件</td>
+              </tr>
+              <tr>
+                <td><strong>LocalSend</strong></td>
+                <td><code>v1.19.0</code> · <a href="https://localsend.org" target="_blank">localsend.org</a></td>
+                <td>Mac ↔ Pixel 同一 Wi-Fi 免配对秒传文字/文件（Mac 需授予「本地网络」权限）</td>
+              </tr>
+              <tr>
+                <td><strong>Pixel 桌面设置</strong></td>
+                <td>系统原生 Pixel Launcher</td>
+                <td>长按桌面空白处 → 主屏幕设置 → 关闭「将应用图标添加到主屏幕」</td>
+              </tr>
+              <tr>
+                <td><strong>国内网络感叹号（可选）</strong></td>
+                <td>ADB 全局设置（免模块）</td>
+                <td><code>captive_portal_http_url</code> → <code>gstatic.cn</code>，<code>https_url</code> → <code>google.cn/generate_204</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 四、Root 全流程 -->
+        <h2 id="sec-root">四、Root 越狱全流程命令速查（macOS）</h2>
+        <pre><code># 1. 安装最新版 platform-tools 并核对机型与精确 Build 号
+brew install --cask android-platform-tools
+adb devices
+adb shell getprop ro.product.device &amp;&amp; adb shell getprop ro.build.id   # grizzly / CD1A.261005.003
+
+# 2. 提取原厂 init_boot.img（或直接用本仓库备份，免下 15.36 GB 大包）
+unzip -j ~/Downloads/grizzly-cd1a.261005.003-factory-7c6dad8a.zip "*/image-grizzly-cd1a.261005.003.zip"
+unzip -j image-grizzly-cd1a.261005.003.zip init_boot.img &amp;&amp; rm image-grizzly-cd1a.261005.003.zip
+
+# 3. 解锁 Bootloader（清空普通数据，eSIM 保留；开机后用 Mac 代理过 Google FRP）
+adb reboot bootloader &amp;&amp; fastboot devices &amp;&amp; fastboot flashing unlock
+# 手机音量键选 Unlock the bootloader 电源键确认 → fastboot reboot
+
+# 4. 装 Magisk 并修补 init_boot.img（手机选 Patch Firmware/Image → Select from storage）
+adb install ~/Downloads/Magisk-v31.1.apk
+adb push ~/Workspace/pixel/pixel-11pro-root/backups/CD1A.261005.003/init_boot.img /sdcard/Download/
+adb shell "ls -lh /sdcard/Download/"
+adb pull /sdcard/Download/magisk_patched-31100_xxxxx.img ./magisk_init_boot.img
+
+# 5. 刷入 init_boot 分区并重启
+adb reboot bootloader &amp;&amp; fastboot flash init_boot ./magisk_init_boot.img &amp;&amp; fastboot reboot</code></pre>
+
+        <!-- 五、踩坑与排障实录 -->
+        <h2 id="sec-pitfalls">五、深度踩坑与排障实录</h2>
+
+        <div class="pitfall">
+          <div class="pitfall-head">
+            <span class="pitfall-title">坑 1：联通卡来电秒挂 + 5G 短信发不出（双重叠加）</span>
+            <span class="pill pill-on">已彻底根治</span>
+          </div>
+          <ul>
+            <li><strong>呼入秒挂真凶</strong>：抓 30 秒 <code>logcat -b radio</code> 与 <code>dumpsys telecom</code> 确认 0 条寻呼包到达手机 → 实测朋友拨号响在「手机 B」上 → <strong>联通运营商侧存在无条件呼叫转移至手机 B</strong>（手机 B 打联通号相当于自己打自己触发秒挂）。</li>
+            <li><strong>5G 短信真凶</strong>：关闭 <code>Pixel_Enable_5G</code> 模块开关后 5G 短信立刻恢复 → 实锤是旧高通/三星 <code>system.prop</code> 与 <code>us,us</code> 伪装干扰联发科基带。</li>
+          </ul>
+        </div>
+
+        <div class="pitfall">
+          <div class="pitfall-head">
+            <span class="pitfall-title">坑 2：换插中国移动卡（<code>46007</code>）来电信号掉没、67 秒才恢复 5G</span>
+            <span class="pill pill-on">已彻底根治</span>
+          </div>
+          <ul>
+            <li><strong>根因</strong>：Android 在 <code>/data/user_de/0/com.android.phone/files/carrierconfig-*.xml</code> <strong>按每张 SIM 卡独立存储配置</strong>。新卡 <code>carrier_volte_available_bool=false</code> 导致来电被迫 CSFB 回落断网，触发 <code>DSRM-0 data stall (67171ms)</code>。</li>
+            <li><strong>解决</strong>：自研 <code>Pixel MTK 5G</code> 开机幂等扫描全部 SIM XML，换插新卡重启自动补注。</li>
+          </ul>
+        </div>
+
+        <div class="pitfall">
+          <div class="pitfall-head">
+            <span class="pitfall-title">坑 3：首次注入仅重载 <code>com.android.phone</code> 导致 <code>ImsSmsImpl.mSmsTL is null</code>（0ms 拒发短信）</span>
+            <span class="pill pill-on">已写入 v1.0.0 修复</span>
+          </div>
+          <ul>
+            <li><strong>一手日志铁证</strong>：<code>E ImsStack: [GII-ImsSmsImpl]sendSms failed: mReady=true, mSmsTL is null: true [@ImsSmsImpl.sendSms:146]</code>。</li>
+            <li><strong>根因与修复</strong>：<code>com.android.imsstack</code>（PID 2215）早于脚本启动，未同步重载导致短信传输层维持 <code>null</code>。在 <code>service.sh</code> 中新增对新卡同时 <code>kill $(pidof com.android.imsstack)</code>，后续联通新卡测试一次重启即通双向短信。</li>
+          </ul>
+        </div>
+
+        <div class="pitfall">
+          <div class="pitfall-head">
+            <span class="pitfall-title">坑 4：Magisk 31.1 变更、AdAway 找不到 <code>su</code>、原项目 README 维护滞后</span>
+            <span class="pill pill-on">已全部确认</span>
+          </div>
+          <ul>
+            <li><strong>AdAway 6.1.4 失效</strong>：对 Magisk 31.1 新路径 <code>/system_ext/bin/su</code> 过时，改用 <code>bindhosts</code> 模块自带 Action 完美替代。</li>
+            <li><strong><code>Pixel_Enable_5G</code> README 滞后</strong>：拆包其 <code>v1.0.0</code> <code>uninstall.sh</code> 并真机卸载重启实测，确认卸载已完整清空 <code>persist.*</code> 与 XML 注入键并归零回原生 <code>LTE</code>，与 README 描述不一致。</li>
+            <li><strong>MMI 码 <code>##002#</code> 报错</strong>：补齐 <code>carrier_supports_ss_over_ut_bool=true</code>（V2）点亮 <code>UT: true</code>；若运营商侧需 <code>xcap</code> 鉴权，直接用中国联通 App 开关呼叫转移最稳。</li>
+          </ul>
+        </div>
+
+        <!-- 六、自研开源项目 -->
+        <h2 id="sec-mtk">六、自研开源项目：<code>imelonkid/pixel-mtk-5g</code></h2>
+        <div class="callout callout-emerald">
+          <strong class="c-title">已发布首个正式版 v1.0.0（GitHub Actions 全自动发包 + Ruleset 分支保护）</strong>
+          仓库：<a href="https://github.com/imelonkid/pixel-mtk-5g" target="_blank">https://github.com/imelonkid/pixel-mtk-5g</a> · Release：<a href="https://github.com/imelonkid/pixel-mtk-5g/releases/tag/v1.0.0" target="_blank">v1.0.0</a><br />
+          • <strong>移动 + 联通双网实测全通</strong>：5G SA + VoLTE 呼入/呼出 + 5G 双向短信 + 新卡自动补注 + 幂等重启不闪断。<br />
+          • <strong>CI/CD 自动化</strong>：推送 <code>v*</code> tag 自动执行 <code>sh -n</code> 语法检查、<code>awk</code> XML 回环测试、打包 <code>.zip</code> + <code>SHA256SUMS.txt</code> 并发布 Release。<br />
+          • <strong>分支保护</strong>：已启用 Repository Ruleset（禁止直推与强推 <code>main</code>，要求 PR + CI 全绿 + 1 Approve，管理员 <code>pull_requests_only</code> 绕过）。
+        </div>
+
+        <!-- 七、OTA 与救砖 -->
+        <h2 id="sec-ota">七、OTA 升级、Android 18 跨大版本与应急救砖</h2>
+
+        <div class="callout callout-red">
+          <strong class="c-title">两条绝对防变砖红线</strong>
+          1. <strong>Root 状态下严禁回锁 Bootloader（<code>fastboot flashing lock</code>）</strong>，否则直接校验失败变砖。<br />
+          2. <strong>禁止跨大版本混用救砖镜像</strong>：当前 <code>backups/CD1A.261005.003/init_boot.img</code> 仅适用于 Android 17，升级 Android 18 后需单独归档 18 的 <code>init_boot.img</code>。
+        </div>
+
+        <div class="grid-2">
+          <div class="info-card">
+            <div class="info-card-title"><span>月度安全补丁（4 步无损保 Root）</span><span class="pill pill-on">1 分钟</span></div>
+            <ol style="padding-left:18px;">
+              <li>Magisk → 卸载 → <strong>还原原厂镜像</strong>（⚠️ 不重启）</li>
+              <li>系统设置下载安装 OTA（⚠️ <strong>不点立即重启</strong>）</li>
+              <li>Magisk → 安装 → <strong>安装到未使用的槽位（OTA 后）</strong></li>
+              <li>点击 <strong>Magisk 内的重启</strong>（模块与 5G 自动保留）</li>
+            </ol>
+          </div>
+          <div class="info-card">
+            <div class="info-card-title"><span>明年升 Android 18 前必看</span><span class="pill pill-warn">跨大版本</span></div>
+            <ol style="padding-left:18px;">
+              <li>等一周，先把 <strong>Magisk</strong> 更新到明确支持 Android 18 的版本</li>
+              <li>升级前临时关闭 <code>Zygisk Next</code> / <code>Shamiko</code>（防 Hook 卡开机）</li>
+              <li>按左侧 4 步 OTA 升级，进 Android 18 后再更新并重开模块</li>
+              <li>顺手归档新版 <code>init_boot.img</code> 到 <code>backups/&lt;A18-Build&gt;/</code></li>
+            </ol>
+          </div>
+        </div>
+
+        <h3>应急救砖命令</h3>
+        <pre><code># 情况 A：刷错或更新卡 Google Logo → 长按「电源键 + 音量下键」15s 进 Fastboot 刷回原版 init_boot.img
+fastboot flash init_boot ~/Workspace/pixel/pixel-11pro-root/backups/CD1A.261005.003/init_boot.img
+fastboot reboot
+
+# 情况 B：模块不兼容导致无限重启 → 开机亮 Logo 时长按「音量下键」进安全模式禁用全部模块，或执行：
+adb wait-for-device shell magisk --remove-modules</code></pre>
+
+        <footer class="doc-foot">
+          <span>归档目录：<code>~/Workspace/pixel/pixel-11pro-root/</code></span>
+          <span>更新日期：2026-12-06 · Pixel 11 Pro (<code>grizzly</code> / <code>CD1A.261005.003</code>)</span>
+        </footer>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    // Sidebar collapse toggle (button + Cmd+\)
+    const shell = document.getElementById('appShell');
+    document.getElementById('toggleSidebar').addEventListener('click', () => {
+      shell.classList.toggle('collapsed');
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
+        e.preventDefault();
+        shell.classList.toggle('collapsed');
+      }
+    });
+
+    // Executive summary fold toggle
+    const summaryBox = document.getElementById('summaryBox');
+    document.getElementById('summaryToggle').addEventListener('click', () => {
+      summaryBox.classList.toggle('folded');
+    });
+
+    // Scroll-spy active TOC dot
+    const links = Array.from(document.querySelectorAll('.toc-link'));
+    const targets = links
+      .map((a) => document.querySelector(a.getAttribute('href')))
+      .filter(Boolean);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            links.forEach((l) => l.classList.remove('active'));
+            const active = links.find((l) => l.getAttribute('href') === '#' + entry.target.id);
+            if (active) active.classList.add('active');
+          }
+        });
+      },
+      { rootMargin: '-15% 0px -70% 0px' }
+    );
+    targets.forEach((t) => observer.observe(t));
+
+    // Code block copy buttons
+    document.querySelectorAll('pre').forEach((pre) => {
+      const btn = document.createElement('button');
+      btn.className = 'copy-btn';
+      btn.textContent = '复制';
+      btn.addEventListener('click', async () => {
+        const code = pre.querySelector('code')?.innerText || '';
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = '已复制';
+          setTimeout(() => (btn.textContent = '复制'), 1500);
+        } catch {
+          btn.textContent = '复制失败';
+        }
+      });
+      pre.appendChild(btn);
+    });
+  </script>
+</body>
+</html>
